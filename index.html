@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087b43">
+<title>Derma Grand Launching | Profile Picture Generator</title>
+<style>
+:root{--green:#078447;--deep:#075c36;--red:#e51e2a;--gold:#c99a35;--ink:#173528}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(145deg,#f4fbf6,#fff9ed);color:var(--ink);min-height:100vh}
+header{padding:28px 18px 18px;text-align:center}
+.brand{font-size:clamp(12px,2vw,15px);letter-spacing:2px;color:var(--green);font-weight:800}
+h1{margin:10px 0 6px;font-size:clamp(25px,4vw,38px);color:var(--deep)}
+.subtitle{margin:0;color:#66756c;font-size:15px}
+main{width:min(1080px,94%);margin:10px auto 42px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:24px;align-items:start}
+.panel{background:#fff;border:1px solid #e7eee8;border-radius:20px;padding:22px;box-shadow:0 12px 35px #174a2910}
+.preview-wrap{background:linear-gradient(135deg,#f7faf7,#fff);border-radius:16px;padding:14px;display:flex;justify-content:center;align-items:center;min-height:340px}
+canvas{display:block;width:min(100%,560px);height:auto;border-radius:10px;touch-action:none}
+h2{font-size:20px;margin:0 0 18px;color:var(--deep)}
+.upload{display:block;border:2px dashed #9bc9ad;border-radius:14px;padding:19px;text-align:center;background:#f7fcf8;cursor:pointer;color:var(--deep);font-weight:700}
+.upload input{display:none}
+.upload small{display:block;color:#718278;font-weight:400;margin-top:7px}
+.control{margin-top:20px}
+.control-head{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;margin-bottom:8px}
+input[type=range]{width:100%;accent-color:var(--green)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{border:0;border-radius:12px;padding:13px 17px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--green);color:#fff;flex:1;box-shadow:0 5px 14px #07844730}
+.secondary{background:#edf5ef;color:var(--deep)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:13px;line-height:1.55;color:#718078;margin:16px 0 0}
+.status{min-height:20px;color:var(--green);font-size:13px;font-weight:700;margin-top:12px}
+footer{text-align:center;color:#718078;font-size:12px;padding:0 15px 28px}
+@media(max-width:760px){main{grid-template-columns:1fr}.panel{padding:16px}.preview-wrap{min-height:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">DERMA PHARMACEUTICALS LIMITED</div>
+  <h1>Grand Launching</h1>
+  <p class="subtitle">Create your campaign profile picture</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Your profile picture</h2>
+    <div class="preview-wrap"><canvas id="canvas" width="1024" height="1024" aria-label="Profile picture preview"></canvas></div>
+    <p class="hint">Tip: Drag the photo inside the preview to adjust its position. Use the zoom slider for a closer or wider view.</p>
+  </section>
+  <section class="panel">
+    <h2>Customize your photo</h2>
+    <label class="upload">
+      <span>＋ Choose your photo</span>
+      <small>JPG, PNG or WEBP · Your photo stays on this device</small>
+      <input id="file" type="file" accept="image/*">
+    </label>
+    <div class="control">
+      <div class="control-head"><label for="zoom">Photo zoom</label><output id="zoomValue">100%</output></div>
+      <input id="zoom" type="range" min="0.5" max="2.5" value="1" step="0.01">
+    </div>
+    <div class="btnrow">
+      <button class="secondary" id="reset" type="button" disabled>Reset position</button>
+      <button class="secondary" id="remove" type="button" disabled>Remove photo</button>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="download" type="button" disabled>Download PNG</button>
+    </div>
+    <div class="status" id="status" role="status">Choose a photo to get started.</div>
+    <p class="hint">Privacy: The selected photo is processed locally in your browser. This webpage does not upload or store your photo on a server.</p>
+  </section>
+</main>
+<footer>Made for the Derma Pharmaceuticals Limited Grand Launching campaign.</footer>
+<script>
+(() => {
+ const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
+ const fileInput=document.getElementById('file'), zoom=document.getElementById('zoom');
+ const zoomValue=document.getElementById('zoomValue'), download=document.getElementById('download');
+ const reset=document.getElementById('reset'), remove=document.getElementById('remove');
+ const status=document.getElementById('status');
+ const frame=new Image(); frame.src='frame.png';
+ let photo=null, scale=1, baseScale=1, offsetX=0, offsetY=0, dragging=false, lastX=0,lastY=0;
+ // Circular photo window, aligned to the transparent opening in the supplied frame.
+ const cx=512, cy=378, radius=224;
+ function draw(){
+   ctx.clearRect(0,0,1024,1024);
+   ctx.fillStyle='#fff'; ctx.fillRect(0,0,1024,1024);
+   if(photo){
+     ctx.save();
+     ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.clip();
+     const s=baseScale*scale, dw=photo.width*s, dh=photo.height*s;
+     ctx.drawImage(photo,cx-dw/2+offsetX,cy-dh/2+offsetY,dw,dh);
+     ctx.restore();
+   } else {
+     ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.fillStyle='#f0f4f0'; ctx.fill();
+     ctx.fillStyle='#7b8c80'; ctx.textAlign='center'; ctx.font='bold 25px Arial';
+     ctx.fillText('UPLOAD YOUR PHOTO',cx,cy+8); ctx.restore();
+   }
+   if(frame.complete && frame.naturalWidth) ctx.drawImage(frame,0,0,1024,1024);
+ }
+ function fitPhoto(){
+   baseScale=Math.max((radius*2)/photo.width,(radius*2)/photo.height);
+   scale=1; offsetX=0; offsetY=0; zoom.value='1'; zoomValue.textContent='100%';
+ }
+ fileInput.addEventListener('change',()=>{
+   const f=fileInput.files&&fileInput.files[0]; if(!f)return;
+   if(!f.type.startsWith('image/')){status.textContent='Please choose an image file.';return;}
+   const url=URL.createObjectURL(f), img=new Image();
+   img.onload=()=>{photo=img;fitPhoto();URL.revokeObjectURL(url);download.disabled=false;reset.disabled=false;remove.disabled=false;status.textContent='Photo added. Adjust it, then download your PNG.';draw();};
+   img.onerror=()=>{URL.revokeObjectURL(url);status.textContent='Could not open this image. Please try another one.';};
+   img.src=url;
+ });
+ zoom.addEventListener('input',()=>{scale=Number(zoom.value);zoomValue.textContent=Math.round(scale*100)+'%';draw();});
+ reset.addEventListener('click',()=>{if(photo){fitPhoto();draw();}});
+ remove.addEventListener('click',()=>{photo=null;fileInput.value='';download.disabled=true;reset.disabled=true;remove.disabled=true;status.textContent='Photo removed. Choose another photo.';draw();});
+ download.addEventListener('click',()=>{
+   if(!photo)return;
+   const a=document.createElement('a');a.download='Derma-Grand-Launching-Profile.png';a.href=canvas.toDataURL('image/png');a.click();
+   status.textContent='Your profile picture is ready!';
+ });
+ function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+ canvas.addEventListener('pointerdown',e=>{if(!photo)return;dragging=true;canvas.setPointerCapture(e.pointerId);const p=point(e);lastX=p.x;lastY=p.y;});
+ canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=point(e);offsetX+=p.x-lastX;offsetY+=p.y-lastY;lastX=p.x;lastY=p.y;draw();});
+ canvas.addEventListener('pointerup',()=>dragging=false);
+ canvas.addEventListener('pointercancel',()=>dragging=false);
+ frame.onload=draw; frame.onerror=()=>{status.textContent='Frame image could not load. Check that frame.png is in the same folder as index.html.';};
+ draw();
+})();
+</script>
+</body>
+</html>
